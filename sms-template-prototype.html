@@ -1,0 +1,488 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>短信模板管理系统</title>
+    <!-- 引入Font Awesome -->
+    <link href="https://cdn.jsdelivr.net/npm/font-awesome@4.7.0/css/font-awesome.min.css" rel="stylesheet">
+    <!-- 引入Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- 配置Tailwind -->
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '#1E40AF',
+                        secondary: '#3B82F6',
+                        success: '#10B981',
+                        warning: '#F59E0B',
+                        danger: '#EF4444',
+                        neutral: '#64748B',
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'system-ui', 'sans-serif'],
+                    },
+                }
+            }
+        }
+    </script>
+    <!-- 自定义工具类 -->
+    <style type="text/tailwindcss">
+        @layer utilities {
+            .content-auto {
+                content-visibility: auto;
+            }
+            .form-input-focus {
+                @apply focus:ring-2 focus:ring-primary/50 focus:border-primary transition-all duration-200;
+            }
+            .btn-primary {
+                @apply bg-primary text-white px-4 py-2 rounded hover:bg-primary/90 active:bg-primary/80 transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-primary/50 focus:ring-offset-2;
+            }
+            .btn-secondary {
+                @apply bg-gray-200 text-gray-700 px-4 py-2 rounded hover:bg-gray-300 active:bg-gray-400 transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-gray-500/50 focus:ring-offset-2;
+            }
+        }
+    </style>
+</head>
+<body class="bg-gray-50 font-sans text-gray-800 min-h-screen">
+    <div class="container mx-auto p-4 md:p-6">
+        <!-- 页面标题 -->
+        <div class="mb-6">
+            <h1 class="text-2xl md:text-3xl font-bold text-gray-800 mb-2">短信模板管理</h1>
+            <p class="text-gray-500">创建和管理短信模板，支持变量数据类型和长度设置</p>
+        </div>
+
+        <!-- 工具栏 -->
+        <div class="flex justify-between items-center mb-6">
+            <div class="relative">
+                <input type="text" placeholder="搜索模板名称" class="pl-10 pr-4 py-2 w-64 rounded-lg border border-gray-300 form-input-focus">
+                <i class="fa fa-search absolute left-3 top-1/2 -translate-y-1/2 text-gray-400"></i>
+            </div>
+            <button id="createTemplateBtn" class="btn-primary">
+                <i class="fa fa-plus mr-2"></i>新建模板
+            </button>
+        </div>
+
+        <!-- 模板列表 -->
+        <div class="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden mb-6">
+            <div class="overflow-x-auto">
+                <table class="min-w-full divide-y divide-gray-200">
+                    <thead class="bg-gray-50">
+                        <tr>
+                            <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">模板名称</th>
+                            <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">模板类型</th>
+                            <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">模板内容</th>
+                            <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">变量定义</th>
+                            <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">签名</th>
+                            <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">备注</th>
+                            <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">操作</th>
+                        </tr>
+                    </thead>
+                    <tbody class="bg-white divide-y divide-gray-200">
+                        <!-- 示例模板1 -->
+                        <tr>
+                            <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">登录验证码</td>
+                            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">验证码</td>
+                            <td class="px-6 py-4 text-sm text-gray-500 max-w-xs truncate">您的登录验证码是：{code}，有效期5分钟，请勿泄露给他人。</td>
+                            <td class="px-6 py-4 text-sm text-gray-500">
+                                <div class="flex items-center">
+                                    <span class="inline-flex items-center px-2 py-1 rounded text-xs font-medium bg-blue-100 text-blue-800">
+                                        code: 数字(4-6位)
+                                    </span>
+                                </div>
+                            </td>
+                            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">【我的软件】</td>
+                            <td class="px-6 py-4 text-sm text-gray-500 truncate">用户登录验证使用</td>
+                            <td class="px-6 py-4 whitespace-nowrap text-sm font-medium">
+                                <button class="text-primary hover:text-primary/80 mr-3 edit-template" data-id="1">编辑</button>
+                                <button class="text-danger hover:text-danger/80 delete-template" data-id="1">删除</button>
+                            </td>
+                        </tr>
+                        <!-- 示例模板2 -->
+                        <tr>
+                            <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">订单支付成功</td>
+                            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">通知</td>
+                            <td class="px-6 py-4 text-sm text-gray-500 max-w-xs truncate">尊敬的{username}，您的订单{orderNo}已支付成功，支付金额{amount}元，感谢您的购买！</td>
+                            <td class="px-6 py-4 text-sm text-gray-500">
+                                <div class="flex flex-wrap gap-2">
+                                    <span class="inline-flex items-center px-2 py-1 rounded text-xs font-medium bg-blue-100 text-blue-800">
+                                        username: 文本(1-20位)
+                                    </span>
+                                    <span class="inline-flex items-center px-2 py-1 rounded text-xs font-medium bg-blue-100 text-blue-800">
+                                        orderNo: 文本(10-20位)
+                                    </span>
+                                    <span class="inline-flex items-center px-2 py-1 rounded text-xs font-medium bg-blue-100 text-blue-800">
+                                        amount: 金额
+                                    </span>
+                                </div>
+                            </td>
+                            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">【我的商城】</td>
+                            <td class="px-6 py-4 text-sm text-gray-500 truncate">用户订单支付成功后通知</td>
+                            <td class="px-6 py-4 whitespace-nowrap text-sm font-medium">
+                                <button class="text-primary hover:text-primary/80 mr-3 edit-template" data-id="2">编辑</button>
+                                <button class="text-danger hover:text-danger/80 delete-template" data-id="2">删除</button>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+            <!-- 分页 -->
+            <div class="px-6 py-4 border-t border-gray-200 flex items-center justify-between">
+                <div class="text-sm text-gray-500">显示 1-2 条，共 2 条</div>
+                <div class="flex items-center space-x-2">
+                    <button class="px-3 py-1 rounded border border-gray-300 bg-white text-gray-600 disabled:opacity-50 disabled:cursor-not-allowed" disabled>
+                        <i class="fa fa-chevron-left"></i>
+                    </button>
+                    <button class="px-3 py-1 rounded border border-primary bg-primary text-white">1</button>
+                    <button class="px-3 py-1 rounded border border-gray-300 bg-white text-gray-600 disabled:opacity-50 disabled:cursor-not-allowed" disabled>
+                        <i class="fa fa-chevron-right"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 新建/编辑短信模板弹窗 -->
+    <div id="templateModal" class="fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center hidden">
+        <div class="bg-white rounded-xl shadow-lg w-full max-w-2xl max-h-[90vh] overflow-y-auto">
+            <div class="px-6 py-4 border-b border-gray-200 flex justify-between items-center sticky top-0 bg-white">
+                <h2 id="modalTitle" class="text-xl font-semibold text-gray-800">新建短信模板</h2>
+                <button id="closeModal" class="text-gray-400 hover:text-gray-600">
+                    <i class="fa fa-times text-xl"></i>
+                </button>
+            </div>
+            <div class="px-6 py-4">
+                <form id="templateForm">
+                    <!-- 模板名称 -->
+                    <div class="mb-4">
+                        <label for="templateName" class="block text-sm font-medium text-gray-700 mb-1">模板名称 <span class="text-danger">*</span></label>
+                        <input type="text" id="templateName" name="templateName" class="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm form-input-focus" placeholder="名称请尽量体现产品、业务规则，如：移动销售生日祝福模板" maxlength="30">
+                        <p class="mt-1 text-xs text-gray-500">30个字符</p>
+                    </div>
+
+                    <!-- 模板类型 -->
+                    <div class="mb-4">
+                        <label for="templateType" class="block text-sm font-medium text-gray-700 mb-1">模板类型 <span class="text-danger">*</span></label>
+                        <div class="relative">
+                            <select id="templateType" name="templateType" class="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm appearance-none form-input-focus">
+                                <option value="">请选择模板类型</option>
+                                <option value="验证码">验证码</option>
+                                <option value="通知">通知</option>
+                                <option value="营销">营销</option>
+                                <option value="服务">服务</option>
+                            </select>
+                            <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center px-2 text-gray-700">
+                                <i class="fa fa-chevron-down text-xs"></i>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 模板内容 -->
+                    <div class="mb-4">
+                        <label for="templateContent" class="block text-sm font-medium text-gray-700 mb-1">模板内容 <span class="text-danger">*</span></label>
+                        <div class="relative">
+                            <textarea id="templateContent" name="templateContent" rows="4" class="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm form-input-focus" placeholder="模板内容包含短信内容（不包括签名），变量模板的变量用{变量名}代替，变量名只能用英文字母数字，长度不超过16个字符。例如：您的短信验证码是：{code}" maxlength="512"></textarea>
+                            <div class="absolute right-3 bottom-2 text-xs text-gray-500"><span id="contentLength">0</span>/512</div>
+                        </div>
+                        <p class="mt-1 text-xs text-danger">注：短信模板内容不支持将链接地址和手机号作为变量，需要将真实手机号和链接地址填写在模板中，并进行报备。</p>
+                    </div>
+
+                    <!-- 变量定义区域 -->
+                    <div class="mb-4">
+                        <label class="block text-sm font-medium text-gray-700 mb-1">变量定义 <span class="text-danger">*</span></label>
+                        <div id="variablesContainer" class="border border-gray-300 rounded-md p-3 bg-gray-50 min-h-[100px]">
+                            <p class="text-sm text-gray-500 mb-2">请在模板内容中输入变量（如{code}），系统将自动提取并在此显示</p>
+                            <!-- 变量列表会动态生成在这里 -->
+                        </div>
+                    </div>
+
+                    <!-- 签名 -->
+                    <div class="mb-4">
+                        <label for="templateSignature" class="block text-sm font-medium text-gray-700 mb-1">签名 <span class="text-danger">*</span></label>
+                        <div class="relative">
+                            <select id="templateSignature" name="templateSignature" class="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm appearance-none form-input-focus">
+                                <option value="">请选择签名</option>
+                                <option value="【我的软件】">【我的软件】</option>
+                                <option value="【我的商城】">【我的商城】</option>
+                                <option value="【客户服务】">【客户服务】</option>
+                            </select>
+                            <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center px-2 text-gray-700">
+                                <i class="fa fa-chevron-down text-xs"></i>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 备注 -->
+                    <div class="mb-4">
+                        <label for="templateRemark" class="block text-sm font-medium text-gray-700 mb-1">备注</label>
+                        <textarea id="templateRemark" name="templateRemark" rows="2" class="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm form-input-focus" placeholder="请描述您的业务使用场景" maxlength="128"></textarea>
+                        <p class="mt-1 text-xs text-gray-500">0/128</p>
+                    </div>
+                </form>
+            </div>
+            <div class="px-6 py-4 border-t border-gray-200 flex justify-end space-x-3 sticky bottom-0 bg-white">
+                <button id="cancelBtn" class="btn-secondary">取消</button>
+                <button id="saveBtn" class="btn-primary">保存</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- JavaScript -->
+    <script>
+        // DOM元素
+        const templateModal = document.getElementById('templateModal');
+        const modalTitle = document.getElementById('modalTitle');
+        const closeModal = document.getElementById('closeModal');
+        const cancelBtn = document.getElementById('cancelBtn');
+        const saveBtn = document.getElementById('saveBtn');
+        const createTemplateBtn = document.getElementById('createTemplateBtn');
+        const templateForm = document.getElementById('templateForm');
+        const templateContent = document.getElementById('templateContent');
+        const contentLength = document.getElementById('contentLength');
+        const variablesContainer = document.getElementById('variablesContainer');
+        const editButtons = document.querySelectorAll('.edit-template');
+        const deleteButtons = document.querySelectorAll('.delete-template');
+
+        // 当前编辑的模板ID
+        let currentTemplateId = null;
+
+        // 监听模板内容输入，更新字符计数并提取变量
+        templateContent.addEventListener('input', function() {
+            // 更新字符计数
+            contentLength.textContent = this.value.length;
+            
+            // 提取变量并生成变量定义
+            extractAndGenerateVariables(this.value);
+        });
+
+        // 从模板内容中提取变量并生成变量定义
+        function extractAndGenerateVariables(content) {
+            // 正则表达式匹配{variable}格式的变量
+            const variableRegex = /\{(\w{1,16})\}/g;
+            const variables = new Set();
+            let match;
+            
+            while ((match = variableRegex.exec(content)) !== null) {
+                variables.add(match[1]);
+            }
+            
+            // 清空变量容器
+            variablesContainer.innerHTML = '';
+            
+            if (variables.size === 0) {
+                variablesContainer.innerHTML = '<p class="text-sm text-gray-500">请在模板内容中输入变量（如{code}），系统将自动提取并在此显示</p>';
+                return;
+            }
+            
+            // 创建变量定义表格
+            const table = document.createElement('table');
+            table.className = 'min-w-full';
+            
+            // 创建表头
+            const thead = document.createElement('thead');
+            thead.innerHTML = `
+                <tr class="border-b border-gray-200">
+                    <th class="px-3 py-2 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">变量名</th>
+                    <th class="px-3 py-2 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">数据类型</th>
+                    <th class="px-3 py-2 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">长度限制</th>
+                    <th class="px-3 py-2 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">说明</th>
+                </tr>
+            `;
+            table.appendChild(thead);
+            
+            // 创建表体
+            const tbody = document.createElement('tbody');
+            
+            variables.forEach(variable => {
+                const tr = document.createElement('tr');
+                tr.className = 'border-b border-gray-200 last:border-0';
+                tr.innerHTML = `
+                    <td class="px-3 py-2 whitespace-nowrap text-sm font-medium text-gray-700">${variable}</td>
+                    <td class="px-3 py-2 whitespace-nowrap">
+                        <select name="variableType_${variable}" class="text-sm px-2 py-1 border border-gray-300 rounded form-input-focus">
+                            <option value="text">文本</option>
+                            <option value="number">数字</option>
+                            <option value="datetime">日期时间</option>
+                            <option value="amount">金额</option>
+                            <option value="phone">手机号</option>
+                            <option value="idcard">身份证号</option>
+                        </select>
+                    </td>
+                    <td class="px-3 py-2 whitespace-nowrap">
+                        <input type="text" name="variableLength_${variable}" class="text-sm px-2 py-1 border border-gray-300 rounded form-input-focus w-32" placeholder="如：1-20">
+                    </td>
+                    <td class="px-3 py-2 whitespace-nowrap">
+                        <input type="text" name="variableDesc_${variable}" class="text-sm px-2 py-1 border border-gray-300 rounded form-input-focus w-full" placeholder="请输入变量说明">
+                    </td>
+                `;
+                tbody.appendChild(tr);
+            });
+            
+            table.appendChild(tbody);
+            variablesContainer.appendChild(table);
+        }
+
+        // 打开新建模板弹窗
+        createTemplateBtn.addEventListener('click', function() {
+            currentTemplateId = null;
+            modalTitle.textContent = '新建短信模板';
+            templateForm.reset();
+            contentLength.textContent = '0';
+            variablesContainer.innerHTML = '<p class="text-sm text-gray-500 mb-2">请在模板内容中输入变量（如{code}），系统将自动提取并在此显示</p>';
+            templateModal.classList.remove('hidden');
+        });
+
+        // 打开编辑模板弹窗
+        editButtons.forEach(button => {
+            button.addEventListener('click', function() {
+                const templateId = this.getAttribute('data-id');
+                currentTemplateId = templateId;
+                modalTitle.textContent = '编辑短信模板';
+                
+                // 这里应该根据templateId从后端获取数据，这里仅做模拟
+                if (templateId === '1') {
+                    document.getElementById('templateName').value = '登录验证码';
+                    document.getElementById('templateType').value = '验证码';
+                    document.getElementById('templateContent').value = '您的登录验证码是：{code}，有效期5分钟，请勿泄露给他人。';
+                    contentLength.textContent = document.getElementById('templateContent').value.length;
+                    document.getElementById('templateSignature').value = '【我的软件】';
+                    document.getElementById('templateRemark').value = '用户登录验证使用';
+                    
+                    // 手动触发变量提取
+                    extractAndGenerateVariables(document.getElementById('templateContent').value);
+                    
+                    // 设置变量类型和长度
+                    setTimeout(() => {
+                        document.querySelector('select[name="variableType_code"]').value = 'number';
+                        document.querySelector('input[name="variableLength_code"]').value = '4-6';
+                        document.querySelector('input[name="variableDesc_code"]').value = '验证码数字';
+                    }, 0);
+                } else if (templateId === '2') {
+                    document.getElementById('templateName').value = '订单支付成功';
+                    document.getElementById('templateType').value = '通知';
+                    document.getElementById('templateContent').value = '尊敬的{username}，您的订单{orderNo}已支付成功，支付金额{amount}元，感谢您的购买！';
+                    contentLength.textContent = document.getElementById('templateContent').value.length;
+                    document.getElementById('templateSignature').value = '【我的商城】';
+                    document.getElementById('templateRemark').value = '用户订单支付成功后通知';
+                    
+                    // 手动触发变量提取
+                    extractAndGenerateVariables(document.getElementById('templateContent').value);
+                    
+                    // 设置变量类型和长度
+                    setTimeout(() => {
+                        document.querySelector('select[name="variableType_username"]').value = 'text';
+                        document.querySelector('input[name="variableLength_username"]').value = '1-20';
+                        document.querySelector('input[name="variableDesc_username"]').value = '用户姓名';
+                        
+                        document.querySelector('select[name="variableType_orderNo"]').value = 'text';
+                        document.querySelector('input[name="variableLength_orderNo"]').value = '10-20';
+                        document.querySelector('input[name="variableDesc_orderNo"]').value = '订单编号';
+                        
+                        document.querySelector('select[name="variableType_amount"]').value = 'amount';
+                        document.querySelector('input[name="variableDesc_amount"]').value = '支付金额';
+                    }, 0);
+                }
+                
+                templateModal.classList.remove('hidden');
+            });
+        });
+
+        // 关闭弹窗
+        closeModal.addEventListener('click', closeModalFunc);
+        cancelBtn.addEventListener('click', closeModalFunc);
+        
+        function closeModalFunc() {
+            templateModal.classList.add('hidden');
+        }
+
+        // 点击弹窗外部关闭弹窗
+        templateModal.addEventListener('click', function(e) {
+            if (e.target === this) {
+                closeModalFunc();
+            }
+        });
+
+        // 保存模板
+        saveBtn.addEventListener('click', function() {
+            // 表单验证
+            const templateName = document.getElementById('templateName').value.trim();
+            const templateType = document.getElementById('templateType').value;
+            const templateContent = document.getElementById('templateContent').value.trim();
+            const templateSignature = document.getElementById('templateSignature').value;
+            
+            if (!templateName) {
+                alert('请输入模板名称');
+                return;
+            }
+            
+            if (!templateType) {
+                alert('请选择模板类型');
+                return;
+            }
+            
+            if (!templateContent) {
+                alert('请输入模板内容');
+                return;
+            }
+            
+            if (!templateSignature) {
+                alert('请选择签名');
+                return;
+            }
+            
+            // 收集变量信息
+            const variablesInfo = {};
+            const variableRegex = /\{(\w{1,16})\}/g;
+            let match;
+            
+            while ((match = variableRegex.exec(templateContent)) !== null) {
+                const variable = match[1];
+                const type = document.querySelector(`select[name="variableType_${variable}"]`)?.value || 'text';
+                const length = document.querySelector(`input[name="variableLength_${variable}"]`)?.value || '';
+                const desc = document.querySelector(`input[name="variableDesc_${variable}"]`)?.value || '';
+                
+                variablesInfo[variable] = { type, length, desc };
+            }
+            
+            // 构建表单数据
+            const formData = {
+                id: currentTemplateId,
+                name: templateName,
+                type: templateType,
+                content: templateContent,
+                variables: variablesInfo,
+                signature: templateSignature,
+                remark: document.getElementById('templateRemark').value.trim()
+            };
+            
+            console.log('保存模板数据:', formData);
+            
+            // 模拟保存成功
+            alert(currentTemplateId ? '模板更新成功！' : '模板创建成功！');
+            closeModalFunc();
+            
+            // 这里可以添加刷新列表的逻辑
+        });
+
+        // 删除模板
+        deleteButtons.forEach(button => {
+            button.addEventListener('click', function() {
+                const templateId = this.getAttribute('data-id');
+                
+                if (confirm('确定要删除此模板吗？')) {
+                    console.log('删除模板ID:', templateId);
+                    // 这里可以添加删除模板的逻辑
+                    alert('模板删除成功！');
+                }
+            });
+        });
+
+        // 防止表单提交
+        templateForm.addEventListener('submit', function(e) {
+            e.preventDefault();
+        });
+    </script>
+</body>
+</html>
